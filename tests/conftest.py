@@ -48,9 +48,9 @@ class Clock:
 
 
 class Rig:
-    def __init__(self, tmp_path: Path, **settings):
+    def __init__(self, tmp_path: Path, display=None, **settings):
         self.clock = Clock()
-        self.display = FakeDisplay()
+        self.display = display or FakeDisplay()
         self.settings = Settings(photo_dir=str(tmp_path / "photos"), screen_off=0, **settings)
         self.app = App(SimCamera(), self.display, self.settings,
                        settings_path=tmp_path / "settings.json", require_mount=False,
@@ -87,3 +87,16 @@ class Rig:
 def rig(tmp_path, monkeypatch):
     monkeypatch.setattr("omnicam.storage.FALLBACK_DIR", tmp_path / "fallback")
     return Rig(tmp_path)
+
+
+class BonnetFakeDisplay(FakeDisplay):
+    profile = "bonnet"
+
+    def __init__(self):
+        super().__init__(expect_size=(128, 64))
+
+
+@pytest.fixture
+def bonnet_rig(tmp_path, monkeypatch):
+    monkeypatch.setattr("omnicam.storage.FALLBACK_DIR", tmp_path / "fallback")
+    return Rig(tmp_path, display=BonnetFakeDisplay())

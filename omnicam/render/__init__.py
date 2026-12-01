@@ -49,4 +49,8 @@ def make_renderer(profile: str) -> Renderer:
         from .hatmini import HatMiniRenderer
 
         return HatMiniRenderer()
+    if profile == "bonnet":
+        from .bonnet import BonnetRenderer
+
+        return BonnetRenderer()
     raise ValueError(f"unknown display profile: {profile!r}")

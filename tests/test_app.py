@@ -1,7 +1,5 @@
 """End-to-end tests driving the App with the simulated camera and a fake display."""
 
-from pathlib import Path
-
 import pytest
 from PIL import Image
 
@@ -9,9 +7,8 @@ from omnicam import exif
 from omnicam.app import App, SimSystem
 from omnicam.camera import SimCamera
 from omnicam.config import Settings
-from omnicam.network import SimNetwork
 from conftest import Clock, FakeDisplay, Rig  # noqa: F401
-from omnicam.screens import (BusyView, ConfirmView, DateTimeView, ExportView, InfoView,
+from omnicam.screens import (ConfirmView, DateTimeView, ExportView, InfoView,
                              LiveView, MenuView, PlaybackView, QuickMenuView, ReviewView,
                              WelcomeView)
 

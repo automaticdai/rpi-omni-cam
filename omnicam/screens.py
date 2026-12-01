@@ -511,9 +511,12 @@ class InfoView(Screen):
     def __init__(self, app: "App", title: str, lines: list[str], back: Optional[Screen] = None):
         super().__init__(app)
         self.title, self.lines, self.back = title, lines, back
+        self.scroll = 0  # first line shown, on displays too small for all of it
 
     def on_button(self, ev: ButtonEvent) -> None:
-        if ev.kind == PRESS and ev.button in "XY":
+        if ev.button in "AB" and ev.kind in (PRESS, LONG, REPEAT):
+            self.scroll = max(0, self.scroll + _moves(ev))  # the renderer clamps the end
+        elif ev.kind == PRESS and ev.button in "XY":
             if self.back:
                 self.app.open(self.back)
             else:

@@ -330,6 +330,7 @@ class App:
         self.quick_pos = 0  # last quick-menu tile
         self._toast: Optional[tuple[str, tuple, float]] = None
         self._led_until: Optional[float] = None
+        self.led_rgb: tuple = (0, 0, 0)  # what the LED shows; drawn on displays without one
         self._dirty_at: Optional[float] = None
         self._last_activity = self.now()
         self.screen_on = True
@@ -546,6 +547,7 @@ class App:
         self.display.set_backlight(0)
         self.display.set_led(0, 0, 0)
         self._led_until = None
+        self.led_rgb = (0, 0, 0)
         self._toast = None
         self.preview_raw = self.preview_filtered = self.preview_meta = None
         self.meter_ev = None
@@ -571,6 +573,7 @@ class App:
     def _housekeeping(self, now: float) -> None:
         if self._led_until is not None and now >= self._led_until:
             self._led_until = None
+            self.led_rgb = (0, 0, 0)
             self.display.set_led(0, 0, 0)
         if self._dirty_at is not None and now - self._dirty_at >= SAVE_DEBOUNCE_S:
             self._dirty_at = None
@@ -624,6 +627,7 @@ class App:
         return self.renderer.toast(frame, text, colour)
 
     def led(self, rgb: tuple, seconds: Optional[float]) -> None:
+        self.led_rgb = tuple(rgb)
         self.display.set_led(*rgb)
         self._led_until = self.now() + seconds if seconds else None
 
