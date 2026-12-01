@@ -516,6 +516,9 @@ def test_probe_errors_mean_no_bonnet(monkeypatch):
         def __init__(self, n):
             pass
 
+        def write_quick(self, addr):
+            raise PermissionError("/dev/i2c-1")
+
         def read_byte(self, addr):
             raise PermissionError("/dev/i2c-1")
 
@@ -525,10 +528,12 @@ def test_probe_errors_mean_no_bonnet(monkeypatch):
     monkeypatch.setitem(sys.modules, "smbus2", types.SimpleNamespace(SMBus=Bus))
     assert probe_bonnet() is False
 
-    class Found(Bus):
-        def read_byte(self, addr):
+    class Found(Bus):  # an SSD1306 ACKs a quick write but may not answer a read
+        def write_quick(self, addr):
             assert addr == 0x3C
-            return 0
+
+        def read_byte(self, addr):
+            raise OSError(121, "Remote I/O error")
 
     monkeypatch.setitem(sys.modules, "smbus2", types.SimpleNamespace(SMBus=Found))
     assert probe_bonnet() is True

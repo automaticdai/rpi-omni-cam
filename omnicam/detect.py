@@ -18,7 +18,7 @@ def probe_bonnet(bus: int = BONNET_BUS, address: int = BONNET_ADDRESS) -> bool:
 
         b = SMBus(bus)
         try:
-            b.read_byte(address)
+            b.write_quick(address)  # as i2cdetect does: the SSD1306 may not answer a read
         finally:
             b.close()
         return True

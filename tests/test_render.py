@@ -51,8 +51,10 @@ def test_list_window_keeps_selection_visible():
 
 
 def _frame(rig):
+    rig.app._redraw = True
     rig.tick(0.01)
-    rig.seen.add(type(rig.app.screen).__name__)
+    if hasattr(rig, "seen"):
+        rig.seen.add(type(rig.app.screen).__name__)
     return rig.display.frames[-1]
 
 
@@ -178,3 +180,72 @@ def test_info_scrolls_with_up_down(bonnet_rig):
     bonnet_rig.press("up")
     _frame(bonnet_rig)
     assert v.scroll == top - 1  # clamped at the end, so one press scrolls back
+
+
+class TextSpy:
+    """Records every string drawn (and its bounding box) while a frame renders."""
+
+    def __init__(self, monkeypatch):
+        self.calls = []
+        real = ImageDraw.ImageDraw.text
+
+        def spy(d, xy, text, *a, **kw):
+            f = kw.get("font")
+            self.calls.append((text, d.textbbox(xy, text, font=f) if f else None))
+            return real(d, xy, text, *a, **kw)
+
+        monkeypatch.setattr(ImageDraw.ImageDraw, "text", spy)
+
+    @property
+    def texts(self):
+        return [t for t, _ in self.calls]
+
+
+def test_bonnet_fn_labels_name_the_joystick(bonnet_rig, monkeypatch):
+    app = bonnet_rig.app
+    bonnet_rig.press("up", hold=0.8)
+    m = app.screen
+    m.tab, m.row = 6, 2  # SETUP › Controls
+    bonnet_rig.press("centre")
+    spy = TextSpy(monkeypatch)
+    _frame(bonnet_rig)
+    assert "▼ press" in spy.texts and "▼ hold" in spy.texts
+    assert not any(t.startswith("B ") for t in spy.texts)
+    bonnet_rig.press("centre")  # B press: a long list, opens a picker
+    assert m.picker is not None
+    spy.calls.clear()
+    _frame(bonnet_rig)
+    assert "▼ press" in spy.texts
+
+
+def test_bonnet_menu_labels_are_not_squeezed(bonnet_rig, monkeypatch):
+    """Labels that fit in half the width are drawn whole, even beside long values."""
+    app = bonnet_rig.app
+    bonnet_rig.press("up", hold=0.8)
+    m = app.screen
+    d = ImageDraw.Draw(Image.new("1", (128, 64)))
+    f = ui.font(10)
+    spy = TextSpy(monkeypatch)
+    for tab in range(len(menu.TABS)):
+        for row in range(len(m._tab_items(tab))):
+            m.tab, m.row = tab, row
+            spy.calls.clear()
+            _frame(bonnet_rig)
+            label = ui.keys(m.current.label)
+            if ui.text_w(d, label, f) <= 64:
+                assert label in spy.texts, (tab, row, label, spy.texts)
+
+
+def test_bonnet_picker_rows_fit_on_screen(bonnet_rig, monkeypatch):
+    app = bonnet_rig.app
+    bonnet_rig.press("up", hold=0.8)
+    m = app.screen
+    m.tab, m.row = 3, 0  # filter picker
+    bonnet_rig.press("centre")
+    assert m.picker is not None
+    spy = TextSpy(monkeypatch)
+    for _ in range(len(m.picker.options)):
+        spy.calls.clear()
+        _frame(bonnet_rig)
+        assert all(box[3] <= 64 for _, box in spy.calls if box), spy.calls
+        bonnet_rig.press("down")

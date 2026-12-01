@@ -247,25 +247,35 @@ class BonnetRenderer(Renderer):
             idx = start + i
             y = BODY_TOP + i * ROW
             sel = idx == index
+            label = ui.keys(item.label)
+            short = None
             if isinstance(item, Choice):
-                value = item.value_label(getattr(v.app.s, item.key))
+                cur = getattr(v.app.s, item.key)
+                value, short = item.value_label(cur), item.short_label(cur)
             elif isinstance(item, Section):
                 value = "›"
             else:
                 value = ""
             editing = sel and v.editing is item
+            arrows = ("", "")
             if editing:
                 first, last = _at_ends(item, getattr(v.app.s, item.key))
-                value = ("" if first else "◀ ") + value + ("" if last else " ▶")
+                arrows = ("" if first else "◀ ", "" if last else " ▶")
             fg = WHITE
             if sel and not editing:
                 d.rectangle([0, y, W - 1, y + ROW - 1], fill=WHITE)
                 fg = BLACK
             elif editing:
                 d.rectangle([0, y, W - 1, y + ROW - 1], outline=WHITE)
-            value = fit_text(d, value, f, 70)
+            # The label has priority up to 70 px; the value gets the rest, in its
+            # short form if the full one doesn't fit.
+            room = W - 10 - min(ui.text_w(d, label, f), 70)
+            text = arrows[0] + value + arrows[1]
+            if ui.text_w(d, text, f) > room and short:
+                text = arrows[0] + short + arrows[1]
+            value = fit_text(d, text, f, room) if value else ""
             vw = ui.text_w(d, value, f)
-            d.text((3, y - 1), fit_text(d, item.label, f, W - vw - 10), font=f, fill=fg)
+            d.text((3, y - 1), fit_text(d, label, f, W - vw - 10), font=f, fill=fg)
             if value:
                 d.text((W - 3 - vw, y - 1), value, font=f, fill=fg)
         if len(items) > visible:  # scroll position: a 1 px bar on the right edge
@@ -285,14 +295,14 @@ class BonnetRenderer(Renderer):
         c = v.picker
         img, d = blank()
         f, fs = font("body"), font("small")
-        text_inverted(d, (1, 0), fit_text(d, c.label, fs, W - 4), fs)
+        text_inverted(d, (1, 0), fit_text(d, ui.keys(c.label), fs, W - 4), fs)
         cur = getattr(v.app.s, c.key)
         rows = c.options
-        visible = 5
+        visible = 4
         start = list_window(len(rows), v.picker_row, visible)
         for i, (value, label) in enumerate(rows[start:start + visible]):
             idx = start + i
-            y = 10 + i * ROW
+            y = BODY_TOP + i * ROW
             fg = WHITE
             if idx == v.picker_row:
                 d.rectangle([0, y, W - 1, y + ROW - 1], fill=WHITE)
@@ -302,6 +312,8 @@ class BonnetRenderer(Renderer):
             d.text((3, y - 1), fit_text(d, label, f, W - mw - 10), font=f, fill=fg)
             if mark:
                 d.text((W - 3 - mw, y - 1), mark, font=f, fill=fg)
+        pos = f"{v.picker_row + 1}/{len(rows)}"
+        self._footer(d, f"▲▼ {pos}", "● ok ◀ back")
         return img
 
     def quick(self, v) -> Image.Image:
