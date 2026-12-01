@@ -28,6 +28,7 @@ from .network import Network, NoNetwork, new_password
 from .screens import (BusyView, ConfirmView, ConnectionView, DateTimeView, ExportView, InfoView,
                       LiveView, MenuView, PlaybackView, ReviewView, Screen, WelcomeView)
 from .storage import PHOTO_IMAGE, Storage
+from .inputs import key_labels, keymap
 from .render import make_renderer
 
 SAVE_DEBOUNCE_S = 2.0
@@ -480,17 +481,13 @@ class App:
         self.display.show(frame.rotate(180) if self.s.rotate180 else frame)
 
     def update_keymap(self) -> None:
-        """Physical -> logical buttons for the left-handed / upside-down settings."""
-        m = {b: b for b in "ABXY"}
-        if self.s.rotate180:  # turned round: top-left is now the Y button
-            m = {"A": "Y", "B": "X", "X": "B", "Y": "A"}
-        if self.s.left_handed:  # mirrored: shutter (X) and Y on the left
-            mirror = {"A": "X", "B": "Y", "X": "A", "Y": "B"}
-            m = {phys: mirror[logical] for phys, logical in m.items()}
+        """Physical -> logical buttons for the display and the left-handed / upside-down settings."""
+        profile = getattr(self.display, "profile", "hatmini")
+        m = keymap(profile, self.s.rotate180, self.s.left_handed)
         self.keymap = m
         ui.KEY_LABELS.clear()
-        ui.KEY_LABELS.update({logical: phys for phys, logical in m.items()})
-        ui.MIRRORED = self.s.left_handed
+        ui.KEY_LABELS.update(key_labels(profile, m))
+        ui.MIRRORED = self.s.left_handed and profile == "hatmini"
 
     # ---- standby / power -------------------------------------------------
     def _encode_stream(self) -> None:

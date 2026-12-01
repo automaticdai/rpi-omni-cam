@@ -460,3 +460,32 @@ def test_nmcli_terse_split_and_scan_parsing(monkeypatch):
     nets = net.scan()
     assert [(n.ssid, n.signal, n.secure, n.saved, n.active) for n in nets] == [
         ("Home", 80, True, True, True), ("Cafe", 40, False, False, False)]
+
+
+# ---- input maps per display ---------------------------------------------------
+from omnicam.inputs import key_labels, keymap  # noqa: E402
+
+
+def test_hatmini_keymap_matches_old_behaviour():
+    assert keymap("hatmini", False, False) == {b: b for b in "ABXY"}
+    assert keymap("hatmini", True, False) == {"A": "Y", "B": "X", "X": "B", "Y": "A"}
+    assert keymap("hatmini", False, True) == {"A": "X", "B": "Y", "X": "A", "Y": "B"}
+
+
+def test_bonnet_keymap_default():
+    assert keymap("bonnet", False, False) == {
+        "up": "A", "down": "B", "left": "X", "right": "Y", "centre": "Y", "btn_a": "X", "btn_b": "Y"}
+
+
+def test_bonnet_keymap_rotated_and_left_handed():
+    m = keymap("bonnet", True, True)
+    assert (m["up"], m["down"], m["left"], m["right"]) == ("B", "A", "Y", "X")
+    assert (m["btn_a"], m["btn_b"], m["centre"]) == ("Y", "X", "Y")
+
+
+def test_bonnet_labels_are_glyphs():
+    assert key_labels("bonnet", keymap("bonnet", True, True)) == {"A": "▲", "B": "▼", "X": "◀", "Y": "●"}
+
+
+def test_hatmini_labels_are_the_inverse_map():
+    assert key_labels("hatmini", keymap("hatmini", False, True)) == {"X": "A", "Y": "B", "A": "X", "B": "Y"}
