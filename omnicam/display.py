@@ -150,6 +150,102 @@ class HatDisplay:
             pass
 
 
+class BonnetDisplay:
+    """Adafruit 128x64 OLED Bonnet: SSD1306 on I2C bus 1 (0x3C), a 5-way
+    joystick and two buttons on GPIO. No LED and no backlight: brightness is
+    the panel's contrast, and 0 turns the panel off.
+
+    Frames are sent by a background thread. An unchanged frame isn't sent
+    again, and a newer frame replaces one still waiting to go.
+    """
+
+    profile = "bonnet"
+    size = (128, 64)
+
+    def __init__(self, device=None, gpio=None):
+        import threading
+
+        from .inputs import BONNET_PINS
+
+        if device is None:  # only exists on the Pi
+            from luma.core.interface.serial import i2c
+            from luma.oled.device import ssd1306
+
+            device = ssd1306(i2c(port=1, address=0x3C), width=128, height=64)
+        if gpio is None:
+            import RPi.GPIO as gpio
+        self._dev, self._gpio = device, gpio
+        self._pins = dict(BONNET_PINS)
+        gpio.setmode(gpio.BCM)
+        for pin in self._pins.values():
+            gpio.setup(pin, gpio.IN, pull_up_down=gpio.PUD_UP)
+        self._last: Optional[bytes] = None  # frame sent or waiting to be sent
+        self._job: Optional[Image.Image] = None
+        self._cv = threading.Condition()
+        self._closing = False
+        self.timings: dict = {}
+        self._thread = threading.Thread(target=self._sender, daemon=True, name="display")
+        self._thread.start()
+
+    def show(self, img: Image.Image) -> None:
+        import time
+
+        t0 = time.perf_counter()
+        frame = img if img.mode == "1" else img.convert("1")
+        data = frame.tobytes()
+        if data != self._last:
+            with self._cv:
+                self._job, self._last = frame, data
+                self._cv.notify_all()
+        self.timings = {"convert": time.perf_counter() - t0}
+
+    def _sender(self) -> None:
+        while True:
+            with self._cv:
+                while self._job is None and not self._closing:
+                    self._cv.wait()
+                if self._job is None:  # closing with nothing left to send
+                    return
+                frame, self._job = self._job, None
+            try:
+                self._dev.display(frame)
+            except Exception:
+                self._last = None  # send the next frame even if it's the same
+            with self._cv:
+                self._cv.notify_all()
+
+    def pressed(self) -> set[str]:
+        return {name for name, pin in self._pins.items() if not self._gpio.input(pin)}
+
+    def set_led(self, r: float, g: float, b: float) -> None:
+        pass  # no LED; the renderer draws its state
+
+    def set_backlight(self, level: float) -> None:
+        if level <= 0:
+            self._dev.hide()
+        else:
+            self._dev.show()
+            self._dev.contrast(max(1, round(min(1.0, level) * 255)))
+
+    def poll_quit(self) -> bool:
+        return False
+
+    def close(self) -> None:
+        with self._cv:  # send the last frame, then stop the sender
+            self._closing = True
+            self._cv.notify_all()
+        self._thread.join(2)
+        try:
+            self._dev.clear()
+            self._dev.hide()
+        except Exception:
+            pass
+        try:
+            self._gpio.cleanup()
+        except Exception:
+            pass
+
+
 class SimDisplay:
     """pygame window emulating a display profile. Esc quits.
 

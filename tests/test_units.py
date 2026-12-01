@@ -541,3 +541,83 @@ def test_display_setting_default_and_validation(tmp_path):
     assert Settings().display == "auto" and Settings.load(p).display == "auto"
     p.write_text('{"display": "bonnet"}')
     assert Settings.load(p).display == "bonnet"
+
+
+# ---- OLED Bonnet backend (fake SSD1306 and GPIO) ----------------------------------
+class FakeOled:
+    def __init__(self):
+        self.frames, self.calls = [], []
+
+    def display(self, img):
+        self.frames.append(img.tobytes())
+
+    def hide(self):
+        self.calls.append("hide")
+
+    def show(self):
+        self.calls.append("show")
+
+    def contrast(self, v):
+        self.calls.append(("contrast", v))
+
+    def clear(self):
+        self.calls.append("clear")
+
+
+class FakeGPIO:
+    BCM, IN, PUD_UP = "BCM", "IN", "PUD_UP"
+
+    def __init__(self):
+        self.low = set()
+        self.setup_pins = []
+
+    def setmode(self, m):
+        pass
+
+    def setwarnings(self, flag):
+        pass
+
+    def setup(self, pin, mode, pull_up_down=None):
+        self.setup_pins.append((pin, mode, pull_up_down))
+
+    def input(self, pin):
+        return 0 if pin in self.low else 1
+
+    def cleanup(self, *pins):
+        pass
+
+
+def test_bonnet_display_skips_unchanged_frames_and_reads_pins():
+    from PIL import Image
+
+    from omnicam.display import BonnetDisplay
+    from omnicam.inputs import BONNET_PINS
+    dev, gpio = FakeOled(), FakeGPIO()
+    disp = BonnetDisplay(device=dev, gpio=gpio)
+    assert disp.profile == "bonnet"
+    assert sorted(p for p, *_ in gpio.setup_pins) == sorted(BONNET_PINS.values())
+    assert all(pull == "PUD_UP" for *_, pull in gpio.setup_pins)
+    img = Image.new("1", (128, 64))
+    disp.show(img)
+    disp.show(img.copy())
+    other = img.copy()
+    other.putpixel((3, 3), 1)
+    disp.show(other)
+    disp.close()  # sends whatever is still queued
+    # a newer frame may replace one still waiting, but nothing is sent twice
+    assert dev.frames[-1] == other.tobytes()
+    assert dev.frames.count(img.tobytes()) <= 1 and len(dev.frames) <= 2
+    gpio.low = {17, 5}
+    assert disp.pressed() == {"up", "btn_a"}
+
+
+def test_bonnet_backlight_maps_to_contrast_and_off():
+    from omnicam.display import BonnetDisplay
+    dev = FakeOled()
+    disp = BonnetDisplay(device=dev, gpio=FakeGPIO())
+    disp.set_backlight(0.5)
+    disp.set_backlight(0)
+    disp.set_led(1, 0, 0)  # no LED: ignored
+    disp.close()
+    assert ("contrast", 128) in dev.calls and "show" in dev.calls
+    assert "hide" in dev.calls[dev.calls.index(("contrast", 128)):]
