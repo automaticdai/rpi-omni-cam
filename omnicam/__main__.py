@@ -17,6 +17,8 @@ def main(argv=None) -> int:
     p.add_argument("--sim", action="store_true", help="run in a desktop window with a fake camera")
     p.add_argument("--config", type=Path, default=DEFAULT_CONFIG_PATH, help="settings file")
     p.add_argument("--photo-dir", help="override the photo directory")
+    p.add_argument("--display", choices=("hatmini", "bonnet"),
+                   help="display to use (default: the 'display' setting, auto-detected)")
     args = p.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
@@ -32,13 +34,21 @@ def main(argv=None) -> int:
 
         from .network import SimNetwork
 
-        display, camera = SimDisplay(), SimCamera()
+        profile = args.display or (settings.display if settings.display != "auto" else "hatmini")
+        display, camera = SimDisplay(profile), SimCamera()
         app = App(camera, display, settings, settings_path=args.config,
                   require_mount=False, system=SimSystem(), network=SimNetwork(), web_port=8080)
     else:
-        from .display import HatDisplay
+        from .detect import choose_display, probe_bonnet
 
-        display = HatDisplay()
+        if choose_display(settings.display, args.display, probe_bonnet) == "bonnet":
+            from .display import BonnetDisplay
+
+            display = BonnetDisplay()
+        else:
+            from .display import HatDisplay
+
+            display = HatDisplay()
         try:
             from .camera import PiCamera
 

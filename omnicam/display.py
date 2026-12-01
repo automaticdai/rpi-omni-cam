@@ -1,4 +1,5 @@
-"""Display + button + LED backends: Pimoroni Display HAT Mini, or a pygame window for --sim."""
+"""Display + button + LED backends: Pimoroni Display HAT Mini, Adafruit 128x64 OLED Bonnet,
+or a pygame window for --sim."""
 
 from __future__ import annotations
 
@@ -47,6 +48,8 @@ class HatDisplay:
     GIL), so the next frame is prepared while this one is on its way. Only the
     rows that changed since the last frame are sent, in one SPI write.
     """
+
+    profile = "hatmini"
 
     def __init__(self):
         import threading
@@ -148,18 +151,33 @@ class HatDisplay:
 
 
 class SimDisplay:
-    """pygame window at 2x scale. Keys a/b/x/y are the buttons, Esc quits."""
+    """pygame window emulating a display profile. Esc quits.
 
-    SCALE = 2
+    hatmini: 320x240 at 2x; keys a/b/x/y are the buttons.
+    bonnet: 128x64 at 4x, white on black; arrow keys and Enter are the
+    joystick, a/b the two buttons.
+    """
 
-    def __init__(self):
+    def __init__(self, profile: str = "hatmini"):
         import pygame
 
         self._pg = pygame
+        self.profile = profile
+        if profile == "bonnet":
+            self.size, self.scale = (128, 64), 4
+            self._keys = {"up": pygame.K_UP, "down": pygame.K_DOWN, "left": pygame.K_LEFT,
+                          "right": pygame.K_RIGHT, "centre": pygame.K_RETURN,
+                          "btn_a": pygame.K_a, "btn_b": pygame.K_b}
+            help_text = "LED   arrows/Enter joystick · a/b buttons"
+        else:
+            self.size, self.scale = (WIDTH, HEIGHT), 2
+            self._keys = {"A": pygame.K_a, "B": pygame.K_b, "X": pygame.K_x, "Y": pygame.K_y}
+            help_text = "LED   A/B left · X/Y right"
+        self._help = help_text
         pygame.init()
-        self._screen = pygame.display.set_mode((WIDTH * self.SCALE, HEIGHT * self.SCALE + 24))
-        pygame.display.set_caption("omnicam (sim) — a/b/x/y buttons, hold for long press, Esc quits")
-        self._keys = {"A": pygame.K_a, "B": pygame.K_b, "X": pygame.K_x, "Y": pygame.K_y}
+        w, h = self.size
+        self._screen = pygame.display.set_mode((w * self.scale, h * self.scale + 24))
+        pygame.display.set_caption(f"omnicam (sim, {profile}) — hold for long press, Esc quits")
         self._led = (0, 0, 0)
         self._backlight = 1.0
         self._quit = False
@@ -167,15 +185,18 @@ class SimDisplay:
 
     def show(self, img: Image.Image) -> None:
         pg = self._pg
-        img = img.resize((WIDTH * self.SCALE, HEIGHT * self.SCALE), Image.NEAREST)
+        w, h = self.size
+        if self.profile == "bonnet":
+            img = img.convert("1")
+        img = img.convert("RGB").resize((w * self.scale, h * self.scale), Image.NEAREST)
         if self._backlight < 1:
             img = img.point(lambda v: int(v * self._backlight))
         surf = pg.image.fromstring(img.tobytes(), img.size, "RGB")
         self._screen.fill((30, 30, 30))
         self._screen.blit(surf, (0, 0))
-        y = HEIGHT * self.SCALE + 4
+        y = h * self.scale + 4
         pg.draw.circle(self._screen, tuple(int(c * 255) for c in self._led), (12, y + 8), 7)
-        self._screen.blit(self._font.render("LED   A/B left · X/Y right", True, (200, 200, 200)), (26, y))
+        self._screen.blit(self._font.render(self._help, True, (200, 200, 200)), (26, y))
         pg.display.flip()
 
     def pressed(self) -> set[str]:
@@ -189,7 +210,7 @@ class SimDisplay:
     def set_backlight(self, level: float) -> None:
         self._backlight = level
         if level == 0:
-            self.show(Image.new("RGB", (WIDTH, HEIGHT)))
+            self.show(Image.new("RGB", self.size))
 
     def poll_quit(self) -> bool:
         for ev in self._pg.event.get():

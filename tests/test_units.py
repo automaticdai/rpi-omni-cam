@@ -489,3 +489,55 @@ def test_bonnet_labels_are_glyphs():
 
 def test_hatmini_labels_are_the_inverse_map():
     assert key_labels("hatmini", keymap("hatmini", False, True)) == {"X": "A", "Y": "B", "A": "X", "B": "Y"}
+
+
+# ---- choosing the display -----------------------------------------------------
+def test_choose_display():
+    from omnicam.detect import choose_display
+    yes, no = (lambda: True), (lambda: False)
+    assert choose_display("auto", None, yes) == "bonnet"
+    assert choose_display("auto", None, no) == "hatmini"
+    assert choose_display("bonnet", None, no) == "hatmini"       # forced but missing
+    assert choose_display("hatmini", None, yes) == "bonnet"      # forced but bonnet found
+    assert choose_display("hatmini", "bonnet", yes) == "bonnet"  # --display wins
+    assert choose_display("bonnet", None, yes) == "bonnet"
+    assert choose_display("weird", None, no) == "hatmini"
+
+
+def test_probe_errors_mean_no_bonnet(monkeypatch):
+    import sys
+    import types
+
+    from omnicam.detect import probe_bonnet
+    monkeypatch.setitem(sys.modules, "smbus2", None)  # not installed
+    assert probe_bonnet() is False
+
+    class Bus:
+        def __init__(self, n):
+            pass
+
+        def read_byte(self, addr):
+            raise PermissionError("/dev/i2c-1")
+
+        def close(self):
+            pass
+
+    monkeypatch.setitem(sys.modules, "smbus2", types.SimpleNamespace(SMBus=Bus))
+    assert probe_bonnet() is False
+
+    class Found(Bus):
+        def read_byte(self, addr):
+            assert addr == 0x3C
+            return 0
+
+    monkeypatch.setitem(sys.modules, "smbus2", types.SimpleNamespace(SMBus=Found))
+    assert probe_bonnet() is True
+
+
+def test_display_setting_default_and_validation(tmp_path):
+    from omnicam.config import Settings
+    p = tmp_path / "s.json"
+    p.write_text('{"display": "vga"}')
+    assert Settings().display == "auto" and Settings.load(p).display == "auto"
+    p.write_text('{"display": "bonnet"}')
+    assert Settings.load(p).display == "bonnet"

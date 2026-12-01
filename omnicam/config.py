@@ -52,6 +52,7 @@ class Settings:
     video_size: str = "1080p"  # 1080p | 720p
     sq_fps: int = 120  # slow-motion capture rate; played back at 30 fps
     # Display
+    display: str = "auto"  # auto | hatmini | bonnet (config file / --display only, not in the menu)
     grid: str = "off"  # off | thirds | diagonal (thirds + diagonals)
     histogram: bool = False
     peaking: str = "off"  # off | red | yellow | blue
@@ -101,6 +102,8 @@ class Settings:
             settings.grid = "thirds" if settings.grid else "off"
         if settings.grid not in ("off", "thirds", "diagonal"):
             settings.grid = defaults.grid
+        if settings.display not in ("auto", "hatmini", "bonnet"):
+            settings.display = defaults.display
         return settings
 
     @property
