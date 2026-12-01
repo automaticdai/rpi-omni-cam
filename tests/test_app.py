@@ -10,80 +10,12 @@ from omnicam.app import App, SimSystem
 from omnicam.camera import SimCamera
 from omnicam.config import Settings
 from omnicam.network import SimNetwork
+from conftest import Clock, FakeDisplay, Rig  # noqa: F401
 from omnicam.screens import (BusyView, ConfirmView, DateTimeView, ExportView, InfoView,
                              LiveView, MenuView, PlaybackView, QuickMenuView, ReviewView,
                              WelcomeView)
 
 
-class FakeDisplay:
-    def __init__(self):
-        self.held: set = set()
-        self.frames: list = []
-        self.led = (0, 0, 0)
-        self.backlight = 1.0
-
-    def show(self, img):
-        assert img.size == (320, 240)
-        self.frames.append(img)
-
-    def pressed(self):
-        return set(self.held)
-
-    def set_led(self, r, g, b):
-        self.led = (r, g, b)
-
-    def set_backlight(self, v):
-        self.backlight = v
-
-    def poll_quit(self):
-        return False
-
-    def close(self):
-        pass
-
-
-class Clock:
-    def __init__(self):
-        self.t = 1000.0
-
-    def __call__(self):
-        return self.t
-
-
-class Rig:
-    def __init__(self, tmp_path: Path, **settings):
-        self.clock = Clock()
-        self.display = FakeDisplay()
-        self.settings = Settings(photo_dir=str(tmp_path / "photos"), screen_off=0, **settings)
-        self.app = App(SimCamera(), self.display, self.settings,
-                       settings_path=tmp_path / "settings.json", require_mount=False,
-                       system=SimSystem(), clock=self.clock, start_on=True,
-                       network=SimNetwork(), web_port=0, web_host="127.0.0.1")
-        self.app.start()
-        self.app.step()
-
-    def tick(self, dt=0.05):
-        self.clock.t += dt
-        self.app.step()
-
-    def press(self, button, hold=0.1):
-        self.display.held = {button}
-        self.tick(0.01)
-        self.tick(hold)
-        self.display.held = set()
-        self.tick(0.01)
-
-    def long(self, button):
-        self.press(button, hold=0.8)
-
-    def finish_job(self):
-        if self.app.job:
-            self.app.job.wait(15)
-        self.tick()
-
-    def photos(self):
-        return sorted((Path(self.settings.photo_dir) / "DCIM").rglob("*.jpg")) \
-            if (Path(self.settings.photo_dir) / "DCIM").exists() else []
 
 
 def menu_go(rig, *labels):
@@ -125,10 +57,6 @@ def menu_go(rig, *labels):
         rig.press("Y")
 
 
-@pytest.fixture
-def rig(tmp_path, monkeypatch):
-    monkeypatch.setattr("omnicam.storage.FALLBACK_DIR", tmp_path / "fallback")
-    return Rig(tmp_path)
 
 
 def test_take_photo_saves_full_res_jpeg_with_exif(rig):

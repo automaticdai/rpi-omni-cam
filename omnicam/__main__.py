@@ -56,13 +56,10 @@ def main(argv=None) -> int:
 
 def _show_error(display, message: str) -> None:
     from . import ui
+    from .render import make_renderer
 
-    img, d = ui.panel_screen("Error")
-    f = ui.font(14)
-    for i, line in enumerate(ui.wrap(d, message, f, ui.W - 24)[:7]):
-        d.text((12, 40 + i * 22), line, font=f, fill=ui.RED)
-    d.text((12, ui.H - 24), "Retrying shortly…", font=ui.font(12), fill=ui.GREY)
-    display.show(img)
+    renderer = make_renderer(getattr(display, "profile", "hatmini"))
+    display.show(renderer.message("Error", message, colour=ui.RED, footer="Retrying shortly…"))
     display.set_led(1, 0, 0)
     time.sleep(10)  # systemd restarts us
 

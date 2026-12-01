@@ -28,6 +28,7 @@ from .network import Network, NoNetwork, new_password
 from .screens import (BusyView, ConfirmView, ConnectionView, DateTimeView, ExportView, InfoView,
                       LiveView, MenuView, PlaybackView, ReviewView, Screen, WelcomeView)
 from .storage import PHOTO_IMAGE, Storage
+from .render import make_renderer
 
 SAVE_DEBOUNCE_S = 2.0
 VIDEO_MIN_FREE = 50 * 1024 * 1024  # stop recording before the storage is full
@@ -300,6 +301,7 @@ class App:
                  start_on: bool = False, network: Optional[Network] = None,
                  web_port: int = 80, web_host: str = "0.0.0.0"):
         self.camera, self.display, self.s = camera, display, settings
+        self.renderer = make_renderer(getattr(display, "profile", "hatmini"))
         # Standby: the camera starts off; holding Y for 3 s turns it on/off.
         self.powered = start_on
         self.settings_path = settings_path
@@ -541,9 +543,7 @@ class App:
             self.stop_timelapse()
         self.cancel_double()
         self.set_magnify(1)
-        img, d = ui.panel_screen("omnicam")
-        ui.centered(d, 105, "Turning off…", ui.font(18, "bold"))
-        self.show(img)
+        self.show(self.renderer.message("omnicam", "Turning off…"))
         time.sleep(0.8)
         self.camera.stop()
         self.display.set_backlight(0)
@@ -624,13 +624,7 @@ class App:
         if now >= until:
             self._toast = None
             return frame
-        layer, d = ui.overlay(frame)
-        f = ui.font(14, "bold")
-        tw = ui.text_w(d, text, f)
-        x0, y0 = (ui.W - tw) // 2 - 10, 30
-        d.rounded_rectangle([x0, y0, x0 + tw + 20, y0 + 26], 6, fill=(0, 0, 0, 200))
-        d.text((x0 + 10, y0 + 5), text, font=f, fill=colour)
-        return ui.flatten(frame, layer)
+        return self.renderer.toast(frame, text, colour)
 
     def led(self, rgb: tuple, seconds: Optional[float]) -> None:
         self.display.set_led(*rgb)
@@ -720,7 +714,7 @@ class App:
         size = path.stat().st_size
         self._avg_jpeg = size if self._avg_jpeg is None else 0.8 * self._avg_jpeg + 0.2 * size
         self._shots_cache = None
-        img.thumbnail((ui.W, ui.H))
+        img.thumbnail(self.renderer.size)
         return img
 
     def _capture_to(self, path: Path, settings: Settings) -> tuple[Path, Image.Image, int]:
@@ -874,7 +868,7 @@ class App:
             img, meta = job.result
             self.double_first = (img, meta)
             ghost = img.copy()
-            ghost.thumbnail((ui.W, ui.H))
+            ghost.thumbnail(self.renderer.size)
             self.double_ghost = ghost
             self.led((0, 1, 0), 0.3)
             self.toast("First exposure done: shoot the second", ui.ACCENT, 2.5)
@@ -1387,9 +1381,7 @@ class App:
                        self.now(), on_done=done)
 
     def _shutdown(self) -> None:
-        img, d = ui.panel_screen("Goodbye")
-        ui.centered(d, 105, "Shutting down…", ui.font(18, "bold"))
-        self.show(img)
+        self.show(self.renderer.message("Goodbye", "Shutting down…"))
         self.running = False
         self.s.save(self.settings_path)
         self._dirty_at = None
