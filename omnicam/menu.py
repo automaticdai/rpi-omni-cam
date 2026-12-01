@@ -7,7 +7,7 @@ settings toggle. Every item has a one-line help text shown at the bottom.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Optional, Union
 
 from . import filters
@@ -277,3 +277,31 @@ def all_choices(items=None):
 
 def choice_for(key: str) -> Optional[Choice]:
     return next((c for c in all_choices() if c.key == key), None)
+
+
+FN_KEYS = ("fn_button", "fn_button_long")
+
+
+def visible(items: list, hidden: frozenset) -> list:
+    """Menu items without the settings a display can't show (`hidden` setting keys).
+
+    Drops those Choices, drops them as function-button options, and filters
+    sections recursively. Returns copies; the module-level menu is untouched.
+    """
+    if not hidden:
+        return items
+    out = []
+    for item in items:
+        if isinstance(item, Choice):
+            if item.key in hidden:
+                continue
+            if item.key in FN_KEYS:
+                item = replace(item, options=[(v, lbl) for v, lbl in item.options if v not in hidden])
+        elif isinstance(item, Section):
+            item = replace(item, items=visible(item.items, hidden))
+        out.append(item)
+    return out
+
+
+def quick_tiles(hidden: frozenset) -> list:
+    return [c for c in QUICK if c.key not in hidden]

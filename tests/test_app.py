@@ -888,3 +888,42 @@ def test_phone_wifi_setup(rig):
     _http(rig, "/wifi/forget?name=Neighbour", "POST")
     assert "Neighbour" not in rig.app.network.saved()
     rig.app.set_setting("web", False)
+
+
+# ---- feature gating per display ----------------------------------------------
+GATED = frozenset({"zebras", "peaking", "histogram"})
+
+
+def test_gated_items_hidden(rig):
+    from omnicam import menu
+    rig.app.renderer.unsupported = GATED
+    rig.long("A")
+    m = rig.app.screen
+    m.tab, m.row = 2, 0  # FOCUS
+    assert [i.key for i in m.items if hasattr(i, "key")] == ["af_mode", "grid"]
+    controls = next(i for i in menu.visible(menu.TABS[6].items, GATED)
+                    if getattr(i, "label", "") == "Controls")
+    for fn in controls.items[:2]:
+        assert all(v not in GATED for v, _ in fn.options)
+    assert any(v == "zebras" for v, _ in menu.FN_BUTTON.options)  # module-level menu untouched
+
+
+def test_gated_positions_are_clamped(rig):
+    rig.app.renderer.unsupported = GATED
+    rig.app.menu_pos = (2, 4)  # was Histogram
+    rig.long("A")
+    assert rig.app.screen.index < len(rig.app.screen.items)
+    rig.press("X")
+    rig.app.renderer.unsupported = frozenset({"wb", "filter"})
+    rig.app.quick_pos = 7
+    rig.press("A")
+    q = rig.app.screen
+    assert isinstance(q, QuickMenuView) and q.choice in q.tiles
+    assert all(c.key not in ("wb", "filter") for c in q.tiles)
+
+
+def test_gated_function_button_does_nothing(rig):
+    rig.app.renderer.unsupported = GATED
+    rig.app.set_setting("fn_button", "zebras")
+    rig.press("B")
+    assert rig.settings.zebras is False

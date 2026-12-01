@@ -1197,7 +1197,7 @@ class App:
         from . import menu as m
 
         fn = self.s.fn_button_long if long else self.s.fn_button
-        if fn == "none":
+        if fn == "none" or fn in self.renderer.unsupported:  # e.g. set on another display
             return
 
         def cycle(key: str, options: list) -> None:

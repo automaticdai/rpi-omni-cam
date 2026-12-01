@@ -9,7 +9,7 @@ from PIL import Image
 from . import exif, ui
 from .buttons import LONG, PRESS, REPEAT, ButtonEvent
 from .exposure import MODE_PARAMS
-from .menu import QUICK, TABS, Action, Choice, Section
+from .menu import TABS, Action, Choice, Section, quick_tiles, visible
 from .storage import Entry
 
 if TYPE_CHECKING:
@@ -208,6 +208,7 @@ class MenuView(Screen):
     def __init__(self, app: "App"):
         super().__init__(app)
         self.tab, self.row = app.menu_pos
+        self.row = max(0, min(self.row, len(self._tab_items(self.tab)) - 1))
         self.page: Optional[Section] = None
         self.page_row = 0
         self.editing: Optional[Choice] = None
@@ -218,7 +219,10 @@ class MenuView(Screen):
     # ---- state helpers ----
     @property
     def items(self) -> list:
-        return self.page.items if self.page else TABS[self.tab].items
+        return self.page.items if self.page else self._tab_items(self.tab)
+
+    def _tab_items(self, tab: int) -> list:
+        return visible(TABS[tab].items, self.app.renderer.unsupported)
 
     @property
     def index(self) -> int:
@@ -238,8 +242,8 @@ class MenuView(Screen):
         self.row += d
         if self.row < 0:
             self.tab = (self.tab - 1) % len(TABS)
-            self.row = len(TABS[self.tab].items) - 1
-        elif self.row >= len(TABS[self.tab].items):
+            self.row = len(self._tab_items(self.tab)) - 1
+        elif self.row >= len(self._tab_items(self.tab)):
             self.tab = (self.tab + 1) % len(TABS)
             self.row = 0
         self._remember()
@@ -319,13 +323,17 @@ class QuickMenuView(Screen):
 
     def __init__(self, app: "App"):
         super().__init__(app)
-        self.index = app.quick_pos
+        self.index = min(app.quick_pos, len(self.tiles) - 1)
         self.editing = False
         self._orig = None
 
     @property
     def choice(self) -> Choice:
-        return QUICK[self.index]
+        return self.tiles[self.index]
+
+    @property
+    def tiles(self) -> list[Choice]:
+        return quick_tiles(self.app.renderer.unsupported)
 
     def on_button(self, ev: ButtonEvent) -> None:
         app, b, kind = self.app, ev.button, ev.kind
@@ -342,7 +350,7 @@ class QuickMenuView(Screen):
         if b == "A" and kind == LONG:
             app.open(MenuView(app))
         elif b in "AB" and kind in (PRESS, REPEAT):
-            self.index = (self.index + (-1 if b == "A" else 1)) % len(QUICK)
+            self.index = (self.index + (-1 if b == "A" else 1)) % len(self.tiles)
             app.quick_pos = self.index
         elif kind == PRESS and b == "Y":
             self.editing, self._orig = True, getattr(app.s, self.choice.key)

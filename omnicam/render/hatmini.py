@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw
 from .. import filters, ui
 from ..exposure import (BRACKETS, BURSTS, NIGHT_FRAMES, SQ_SIZE, VIDEO_SIZES, format_ev,
                         format_focus, format_iso, format_shutter)
-from ..menu import QUICK, TABS, Choice, Section
+from ..menu import TABS, Choice, Section
 from ..screens import _at_ends
 from ..storage import Entry
 from . import Renderer
@@ -267,7 +267,7 @@ class HatMiniRenderer(Renderer):
         base = v.app._live.render()
         layer, d = ui.overlay(base)
         d.rectangle([0, v.TOP - 6, ui.W, ui.H], fill=(12, 12, 14, 255))
-        for i, c in enumerate(QUICK):
+        for i, c in enumerate(v.tiles):
             col, row = i % v.COLS, i // v.COLS
             x0 = col * v.TILE_W + 2
             y0 = v.TOP + row * (v.TILE_H + 2)
