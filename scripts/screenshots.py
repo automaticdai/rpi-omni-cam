@@ -2,6 +2,7 @@
 """Regenerate the README screenshots with the simulator (no Pi needed).
 
     .venv/bin/python scripts/screenshots.py            # writes docs/screenshots/*.png
+    .venv/bin/python scripts/screenshots.py --display bonnet   # docs/screenshots/bonnet/*.png
 
 Drives the real app (SimCamera + a fake display) by "pressing" buttons and saves
 the screen at 2x size.
@@ -22,10 +23,12 @@ from omnicam import storage, sysinfo  # noqa: E402
 from omnicam.app import App, SimSystem  # noqa: E402
 from omnicam.camera import SimCamera  # noqa: E402
 from omnicam.config import Settings  # noqa: E402
+from omnicam.inputs import keymap  # noqa: E402
 
 
 class Display:
-    def __init__(self):
+    def __init__(self, profile: str = "hatmini"):
+        self.profile = profile
         self.held: set = set()
         self.frame: Image.Image | None = None
 
@@ -56,7 +59,7 @@ class Clock:
 
 
 class Driver:
-    def __init__(self, out: Path, scale: int):
+    def __init__(self, out: Path, scale: int, profile: str = "hatmini"):
         tmp = Path(tempfile.mkdtemp())
         storage.FALLBACK_DIR = tmp / "ram"
         # Board info as a Pi Zero 2 W reports it (values read on the real device),
@@ -65,7 +68,10 @@ class Driver:
         sysinfo.processor = lambda: "BCM2837, 4× Cortex-A53 @ 1.0 GHz"
         sysinfo.ram = lambda: "512 MB (415 MB usable)"
         self.out, self.scale = out, scale
-        self.clock, self.display = Clock(), Display()
+        self.clock, self.display = Clock(), Display(profile)
+        # logical button -> the physical input that produces it on this display
+        self.phys = {logical: phys for phys, logical in keymap(profile, False, False).items()
+                     if phys not in ("right", "btn_a", "btn_b")}
         self.app = App(SimCamera(), self.display,
                        Settings(photo_dir=str(tmp / "photos"), screen_off=0),
                        settings_path=tmp / "settings.json", require_mount=False,
@@ -80,7 +86,7 @@ class Driver:
         self.app.battery_state = None  # external power (no gauge) in screenshots
 
     def press(self, button, hold=0.1):
-        self.display.held = {button}
+        self.display.held = {self.phys[button]}
         self.tick(0.01)
         self.tick(hold)
         self.display.held = set()
@@ -106,12 +112,17 @@ class Driver:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--out", type=Path, default=Path(__file__).resolve().parent.parent / "docs" / "screenshots")
-    ap.add_argument("--scale", type=int, default=2)
+    ap.add_argument("--display", choices=("hatmini", "bonnet"), default="hatmini")
+    ap.add_argument("--out", type=Path, help="default: docs/screenshots (bonnet: docs/screenshots/bonnet)")
+    ap.add_argument("--scale", type=int, help="default: 2 (bonnet: 4)")
     args = ap.parse_args()
-    args.out.mkdir(parents=True, exist_ok=True)
+    bonnet = args.display == "bonnet"
+    root = Path(__file__).resolve().parent.parent / "docs" / "screenshots"
+    out = args.out or (root / "bonnet" if bonnet else root)
+    scale = args.scale or (4 if bonnet else 2)
+    out.mkdir(parents=True, exist_ok=True)
 
-    d = Driver(args.out, args.scale)
+    d = Driver(out, scale, args.display)
     app, s = d.app, d.app.s
 
     # standby -> on: welcome screen

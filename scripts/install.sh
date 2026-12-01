@@ -46,6 +46,13 @@ if ! grep -q '^dtoverlay=spi0-2cs,no_miso\s*$' "$CONFIG"; then
     REBOOT=1
 fi
 
+echo "==> Enabling I2C (OLED Bonnet, battery boards)"
+# The bus stays at the default 400 kHz: INA219 battery boards share it.
+if ! grep -q '^dtparam=i2c_arm=on' "$CONFIG"; then
+    REBOOT=1
+fi
+raspi-config nonint do_i2c 0
+
 echo "==> Enabling USB device mode (USB export over the micro-USB data port)"
 if ! grep -qE '^dtoverlay=dwc2(,dr_mode=(otg|peripheral))?\s*$' "$CONFIG"; then
     printf '\n[all]\ndtoverlay=dwc2,dr_mode=peripheral\n' >> "$CONFIG"
@@ -56,7 +63,8 @@ echo dwc2 > /etc/modules-load.d/omnicam.conf
 echo "==> Creating virtualenv (with system packages for picamera2)"
 python3 -m venv --system-site-packages "$REPO/.venv"
 # --no-deps: everything else comes from apt (pip would otherwise build its own RPi.GPIO).
-"$REPO/.venv/bin/pip" install --upgrade --no-deps displayhatmini st7789 gpiodevice
+"$REPO/.venv/bin/pip" install --upgrade --no-deps displayhatmini st7789 gpiodevice \
+    luma.oled luma.core smbus2 cbor2   # luma: the 128x64 OLED Bonnet
 if ! "$REPO/.venv/bin/python" -c "import gpiod; gpiod.request_lines" 2>/dev/null; then
     "$REPO/.venv/bin/pip" install --upgrade "gpiod>=2"   # older OS ships libgpiod v1 bindings
 fi

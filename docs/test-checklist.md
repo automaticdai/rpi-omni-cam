@@ -63,5 +63,17 @@ Display HAT Mini). Ticked items have been tried on the camera and confirmed in t
 - [ ] Forget a saved network (not the home one, or SSH is lost)
 - [ ] Wi-Fi comes up on its own after a reboot (camera retries until NetworkManager runs)
 
+### 128×64 OLED Bonnet (swap the Display HAT Mini for the bonnet)
+- [ ] Auto-detect picks the bonnet; with `"display": "hatmini"` in the settings file the
+      journal shows a warning and the bonnet is still used
+- [ ] Every joystick direction and both buttons do what the README table says
+- [ ] Hold 3 s on button B, and on joystick centre: turns on and off
+- [ ] Upside down (joystick directions swap) and left-handed (buttons swap)
+- [ ] Screen-off timer, and brightness 25 / 100 % (contrast changes)
+- [ ] Live view frame rate: note the `perf` log line
+- [ ] With an INA219 battery board attached: battery % still shows (shared I2C bus)
+- [ ] Wi-Fi & Remote: text pages, ▲▼ flips pages
+- [ ] Text is readable at arm's length on every screen
+
 Most likely to show hardware-only problems: slow motion at 200 fps, night mode memory
 use, and the camera rotation setting (upside down).

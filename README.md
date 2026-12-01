@@ -52,6 +52,7 @@ focus aids, filters, timelapse, on-camera playback, and USB export of your photo
 | Raspberry Pi Zero 2 W | Raspberry Pi OS (Bookworm or later; developed on Trixie) |
 | Raspberry Pi camera | v2, v3 or HQ — the sensor and its limits are detected at runtime |
 | Pimoroni Display HAT Mini | 320×240 LCD, buttons A/B/X/Y, RGB LED |
+| *or* Adafruit 128×64 OLED Bonnet | 1-bit OLED, 5-way joystick + 2 buttons; a smaller alternative to the Display HAT Mini (see [OLED Bonnet](#oled-bonnet)) |
 | microSD card | 16 GB or more |
 | Battery board (optional) | PiSugar, or an INA219-based UPS HAT such as the Waveshare UPS HAT (C) |
 | 3D printed case | |
@@ -67,10 +68,15 @@ focus aids, filters, timelapse, on-camera playback, and USB export of your photo
    sudo ./scripts/install.sh      # or: sudo PHOTOS_SIZE_GB=8 ./scripts/install.sh
    sudo reboot
    ```
-   `install.sh` installs `picamera2` and the display driver, configures SPI for
-   the Display HAT Mini and USB device mode in `config.txt`, creates the photo
-   storage (see [Photos](#photos-and-usb-export)) and enables the `omnicam`
-   service, which starts the camera at boot.
+   `install.sh` installs `picamera2` and the display drivers, configures SPI for
+   the Display HAT Mini, I2C for the OLED Bonnet and USB device mode in
+   `config.txt`, creates the photo storage (see [Photos](#photos-and-usb-export))
+   and enables the `omnicam` service, which starts the camera at boot.
+
+   The display is detected at startup: if the OLED Bonnet answers on I2C it is
+   used, otherwise the Display HAT Mini. `"display": "hatmini"` or `"bonnet"` in
+   the settings file, or `--display`, states which one you expect; if that one
+   isn't found the camera logs a warning and uses the one it detects.
 3. The camera boots into **standby** (screen dark). **Hold Y for 3 seconds** to
    turn it on.
 
@@ -193,6 +199,34 @@ reboot without network it continues from roughly where it was.
 **A / B** previous / next (newest first) · **Y** 100 % zoom · **hold Y** delete
 (asks first; a timelapse is one entry and is deleted as a whole) · **X** back
 (out of zoom, then to the live view).
+
+### OLED Bonnet
+
+On the Adafruit 128×64 OLED Bonnet the same four roles are spread over the
+joystick and the two buttons, and hints on the screen show them as ▲ ▼ ◀ ●:
+
+| Bonnet input | Acts as | Live view | Menus and playback |
+|--------------|---------|-----------|--------------------|
+| Joystick up | **A** (▲) | quick menu · **hold:** full menu | move up / previous |
+| Joystick down | **B** (▼) | function · **hold:** second function | move down / next |
+| Joystick left, button A | **X** (◀) | take photo · **hold:** timelapse | back · close · cancel |
+| Joystick centre, joystick right, button B | **Y** (●) | adjust exposure · **hold 3 s:** on/off | choose · confirm · change |
+
+*Upside down* swaps the joystick directions; *Left-handed* swaps the two buttons.
+The 1-bit screen has no histogram, focus peaking or highlight warning (those
+settings are hidden, and kept for a Display HAT Mini); the Wi-Fi & Remote page
+shows the network, password and phone address as text instead of QR codes.
+There is no LED: a small square at the top right of the live view stands in for it.
+Brightness sets the panel contrast.
+
+| | | |
+|:-:|:-:|:-:|
+| <img src="docs/screenshots/bonnet/live-view.png" width="256"><br>Live view | <img src="docs/screenshots/bonnet/quick-menu.png" width="256"><br>Quick menu | <img src="docs/screenshots/bonnet/menu-shoot.png" width="256"><br>Full menu |
+| <img src="docs/screenshots/bonnet/adjust.png" width="256"><br>Adjusting the shutter | <img src="docs/screenshots/bonnet/playback.png" width="256"><br>Playback | <img src="docs/screenshots/bonnet/menu-edit.png" width="256"><br>Picker |
+
+Simulator: `python -m omnicam --sim --display bonnet` (arrow keys and Enter for
+the joystick, a/b for the buttons); screenshots:
+`scripts/screenshots.py --display bonnet`.
 
 ### LED
 
