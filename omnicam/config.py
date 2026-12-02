@@ -64,6 +64,7 @@ class Settings:
     fn_button_long: str = "magnify"  # B hold (0.7 s) in live view; "none" = nothing
     left_handed: bool = False  # mirror the buttons: A<->X, B<->Y
     rotate180: bool = False  # camera mounted upside down: rotate screen, image and buttons
+    camera_rotation: int = 0  # camera turned relative to the screen: 0/90/180/270 clockwise (photos + view)
     # Wi-Fi and the phone web page
     wifi: str = "home"  # off | home | hotspot | auto (home, else hotspot)
     web: bool = False  # phone gallery / remote over Wi-Fi
@@ -102,6 +103,8 @@ class Settings:
             settings.grid = "thirds" if settings.grid else "off"
         if settings.grid not in ("off", "thirds", "diagonal"):
             settings.grid = defaults.grid
+        if settings.camera_rotation not in (0, 90, 180, 270):
+            settings.camera_rotation = defaults.camera_rotation
         if settings.display not in ("auto", "hatmini", "bonnet"):
             settings.display = defaults.display
         return settings

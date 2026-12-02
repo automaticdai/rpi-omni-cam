@@ -182,6 +182,13 @@ def place(overlay: Image.Image) -> Image.Image:
     return screen
 
 
+def rotate_image(img: Image.Image, degrees: int) -> Image.Image:
+    """Turn img clockwise by 0, 90, 180 or 270 degrees (Camera rotation setting)."""
+    op = {90: Image.Transpose.ROTATE_270, 180: Image.Transpose.ROTATE_180,
+          270: Image.Transpose.ROTATE_90}.get(degrees)
+    return img if op is None else img.transpose(op)
+
+
 def image_rect(img_size: tuple[int, int]) -> tuple[int, int, int, int]:
     """Where fit() places an image of this size on the screen: (x0, y0, x1, y1)."""
     iw, ih = img_size
@@ -192,12 +199,18 @@ def image_rect(img_size: tuple[int, int]) -> tuple[int, int, int, int]:
 
 
 def aspect_crop(size: tuple[int, int], aspect: str) -> tuple[int, int, int, int]:
-    """Centre crop box (x0, y0, x1, y1) of `size` for an aspect like '3:2'."""
+    """Centre crop box (x0, y0, x1, y1) of `size` for an aspect like '3:2'.
+
+    On a portrait image (a camera mounted turned) the ratio is read the other
+    way round: '3:2' gives a 2:3 crop.
+    """
     w, h = size
     try:
         aw, ah = (int(v) for v in aspect.split(":"))
     except ValueError:  # "native": the sensor's own shape
         return 0, 0, w, h
+    if h > w and aw > ah:
+        aw, ah = ah, aw
     if abs((w / h) / (aw / ah) - 1) < 0.01:  # already that shape (e.g. 2028x1520 ≈ 4:3)
         return 0, 0, w, h
     if w / h > aw / ah:  # too wide: trim the sides

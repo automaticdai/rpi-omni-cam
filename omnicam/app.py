@@ -589,6 +589,7 @@ class App:
         perf, clock = self.perf, time.perf_counter
         t = clock()
         img, meta = self.camera.preview()
+        img = ui.rotate_image(img, self.s.camera_rotation)
         t2 = clock()
         perf.add("camera", t2 - t)
         self.preview_raw, self.preview_meta = img, meta
@@ -734,6 +735,7 @@ class App:
     def _save(self, img: Image.Image, meta: FrameMeta, path: Path, settings: Settings,
               when: datetime) -> Image.Image:
         """Crop to the aspect ratio, filter, write with EXIF; returns a screen-size thumbnail."""
+        img = ui.rotate_image(img, settings.camera_rotation)
         box = ui.aspect_crop(img.size, settings.aspect)
         if box != (0, 0, *img.size):
             img = img.crop(box)
@@ -896,7 +898,7 @@ class App:
         if job.kind == "double1":
             img, meta = job.result
             self.double_first = (img, meta)
-            ghost = img.copy()
+            ghost = ui.rotate_image(img, self.s.camera_rotation).copy()
             ghost.thumbnail(self.renderer.size)
             self.double_ghost = ghost
             self.led((0, 1, 0), 0.3)

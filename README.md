@@ -160,7 +160,7 @@ menu, **hold A** opens the full menu. It reopens on the tile you used last.
 | **STY** | Filter, Sharpness, Contrast, Saturation, Noise reduction |
 | **VID** | Video size, Slow-motion speed |
 | **TL** | Interval, Shots, Exposure lock, Make video, Video speed, Start timelapse |
-| **SETUP** | **Wi-Fi & Remote ›**, **Custom sets ›**, **Controls ›** (B press, B hold, Left-handed, Upside down), **Display ›**, **Storage ›**, **System ›** (Date & time, Camera info, Reset settings, Shut down) |
+| **SETUP** | **Wi-Fi & Remote ›**, **Custom sets ›**, **Controls ›** (B press, B hold, Left-handed, Upside down, Camera rotation), **Display ›**, **Storage ›**, **System ›** (Date & time, Camera info, Reset settings, Shut down) |
 
 - **A / B** move through the items; past the end of a tab you continue into the
   next one. **Hold A / B** to jump a whole tab.
@@ -217,6 +217,10 @@ playback, and the joystick navigates. Hints on the screen show the stick as
 | Stick **left** (◀) | – | previous value (ends before the first) | back · cancel |
 
 *Upside down* swaps the stick directions; *Left-handed* swaps the two buttons.
+If the camera is mounted turned relative to the screen, set **SETUP › Controls ›
+Camera rotation** (90° right, 180°, 90° left): the live view and photos are
+turned to match, so a camera at 90° gives portrait photos (and 3:2 becomes 2:3).
+Videos and RAW files are saved as the sensor sees them.
 The 1-bit screen has no histogram, focus peaking or highlight warning (those
 settings are hidden, and kept for a Display HAT Mini); the Wi-Fi & Remote page
 shows the network, password and phone address as text instead of QR codes.

@@ -198,6 +198,10 @@ LEFT_HANDED = Choice("Left-handed", "left_handed", _ON_OFF,
                      help="Mirror the buttons: shutter and Y on the left side")
 ROTATE = Choice("Upside down", "rotate180", _ON_OFF,
                 help="Camera mounted upside down: rotates screen, photos and buttons")
+CAMERA_ROTATION = Choice("Camera rotation", "camera_rotation",
+                         [(0, "Off"), (90, "90° right"), (180, "180°"), (270, "90° left")],
+                         help="Camera mounted turned to the screen: turns the view and photos "
+                              "(not videos or RAW)")
 TL_INTERVAL = Choice("Interval", "tl_interval",
                      [(v, _seconds(v)) for v in (1, 2, 5, 10, 30, 60, 300, 600, 1800, 3600)],
                      help="Time between timelapse frames")
@@ -235,7 +239,7 @@ TABS: list[Tab] = [
             Action("Save to Custom 1", "save1", help="Save the current shooting settings as Custom 1"),
             Action("Save to Custom 2", "save2", help="Save the current shooting settings as Custom 2"),
         ], help="Save and recall two sets of shooting settings"),
-        Section("Controls", [FN_BUTTON, FN_BUTTON_LONG, LEFT_HANDED, ROTATE],
+        Section("Controls", [FN_BUTTON, FN_BUTTON_LONG, LEFT_HANDED, ROTATE, CAMERA_ROTATION],
                 help="B button functions, left-handed, upside down"),
         Section("Display", [BRIGHTNESS, SCREEN_OFF], help="Screen brightness, screen-off timer"),
         Section("Storage", [

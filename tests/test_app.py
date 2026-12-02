@@ -924,3 +924,64 @@ def test_gated_function_button_does_nothing(rig):
     rig.app.set_setting("fn_button", "zebras")
     rig.press("B")
     assert rig.settings.zebras is False
+
+
+# ---- camera mounted turned relative to the screen ------------------------------
+def test_rotate_image_turns_clockwise():
+    from omnicam.ui import rotate_image
+    img = Image.new("RGB", (4, 2))
+    img.putpixel((0, 0), (255, 0, 0))  # top-left
+    r = rotate_image(img, 90)
+    assert r.size == (2, 4) and r.getpixel((1, 0)) == (255, 0, 0)  # now top-right
+    assert rotate_image(img, 270).getpixel((0, 3)) == (255, 0, 0)  # bottom-left
+    assert rotate_image(img, 180).getpixel((3, 1)) == (255, 0, 0)
+    assert rotate_image(img, 0) is img
+
+
+def test_aspect_crop_follows_portrait_images():
+    from omnicam.ui import aspect_crop
+    x0, y0, x1, y1 = aspect_crop((1500, 3000), "3:2")
+    assert (x1 - x0) * 3 == (y1 - y0) * 2  # 2:3 on a portrait image
+    assert aspect_crop((3000, 2000), "3:2") == (0, 0, 3000, 2000)  # landscape unchanged
+
+
+def test_camera_rotation_turns_preview_and_photos(tmp_path, monkeypatch):
+    monkeypatch.setattr("omnicam.storage.FALLBACK_DIR", tmp_path / "fallback")
+    rig = Rig(tmp_path, camera_rotation=90)
+    w, h = rig.app.preview_raw.size
+    assert h > w  # portrait live view
+    rig.press("X")
+    rig.finish_job()
+    with Image.open(rig.photos()[0]) as im:
+        assert im.height > im.width
+    rig.app.set_setting("aspect", "3:2")
+    rig.app.back_to_live()
+    rig.press("X")
+    rig.finish_job()
+    with Image.open(rig.photos()[-1]) as im:
+        assert abs(im.height / im.width - 1.5) < 0.01
+
+
+def test_camera_rotation_setting_and_menu(tmp_path):
+    from omnicam import menu
+    p = tmp_path / "s.json"
+    p.write_text('{"camera_rotation": 45}')
+    assert Settings.load(p).camera_rotation == 0
+    p.write_text('{"camera_rotation": 270}')
+    assert Settings.load(p).camera_rotation == 270
+    controls = next(i for i in menu.TABS[6].items if getattr(i, "label", "") == "Controls")
+    rot = next(i for i in controls.items if getattr(i, "key", "") == "camera_rotation")
+    assert [v for v, _ in rot.options] == [0, 90, 180, 270]
+
+
+def test_camera_rotation_turns_the_double_exposure_ghost(tmp_path, monkeypatch):
+    monkeypatch.setattr("omnicam.storage.FALLBACK_DIR", tmp_path / "fallback")
+    rig = Rig(tmp_path, camera_rotation=270, drive="double")
+    rig.press("X")
+    rig.finish_job()
+    g = rig.app.double_ghost
+    assert g is not None and g.height > g.width
+    rig.press("X")
+    rig.finish_job()
+    with Image.open(rig.photos()[0]) as im:
+        assert im.height > im.width
