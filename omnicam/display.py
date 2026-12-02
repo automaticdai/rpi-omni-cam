@@ -155,8 +155,11 @@ class BonnetDisplay:
     joystick and two buttons on GPIO. No LED and no backlight: brightness is
     the panel's contrast, and 0 turns the panel off.
 
-    Frames are sent by a background thread. An unchanged frame isn't sent
-    again, and a newer frame replaces one still waiting to go.
+    Frames are sent by a background thread, so the next frame is drawn while
+    this one goes out. show() waits while the panel is still busy with the
+    previous frame (I2C is slow: ~100 ms per frame at 100 kHz, ~25 ms at
+    400 kHz), which paces the app to what the panel can show instead of
+    drawing frames nobody sees. An unchanged frame isn't sent again.
     """
 
     profile = "bonnet"
@@ -181,6 +184,7 @@ class BonnetDisplay:
             gpio.setup(pin, gpio.IN, pull_up_down=gpio.PUD_UP)
         self._last: Optional[bytes] = None  # frame sent or waiting to be sent
         self._job: Optional[Image.Image] = None
+        self._sending = False
         self._cv = threading.Condition()
         self._closing = False
         self.timings: dict = {}
@@ -193,11 +197,14 @@ class BonnetDisplay:
         t0 = time.perf_counter()
         frame = img if img.mode == "1" else img.convert("1")
         data = frame.tobytes()
-        if data != self._last:
-            with self._cv:
+        t1 = time.perf_counter()
+        with self._cv:
+            if data != self._last:
+                while (self._job is not None or self._sending) and not self._closing:
+                    self._cv.wait(0.5)  # panel still busy with the previous frame
                 self._job, self._last = frame, data
                 self._cv.notify_all()
-        self.timings = {"convert": time.perf_counter() - t0}
+        self.timings = {"convert": t1 - t0, "wait": time.perf_counter() - t1}
 
     def _sender(self) -> None:
         while True:
@@ -207,11 +214,13 @@ class BonnetDisplay:
                 if self._job is None:  # closing with nothing left to send
                     return
                 frame, self._job = self._job, None
+                self._sending = True
             try:
                 self._dev.display(frame)
             except Exception:
                 self._last = None  # send the next frame even if it's the same
             with self._cv:
+                self._sending = False
                 self._cv.notify_all()
 
     def pressed(self) -> set[str]:

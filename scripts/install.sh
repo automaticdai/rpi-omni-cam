@@ -46,12 +46,18 @@ if ! grep -q '^dtoverlay=spi0-2cs,no_miso\s*$' "$CONFIG"; then
     REBOOT=1
 fi
 
-echo "==> Enabling I2C (OLED Bonnet, battery boards)"
-# The bus stays at the default 400 kHz: INA219 battery boards share it.
+echo "==> Enabling I2C at 400 kHz (OLED Bonnet, battery boards)"
+# The default 100 kHz limits the OLED Bonnet to ~10 frames/s (a frame is 1 KB);
+# 400 kHz gives ~25 ms per frame. INA219 battery boards on the same bus are fine
+# at that speed.
 if ! grep -q '^dtparam=i2c_arm=on' "$CONFIG"; then
     REBOOT=1
 fi
 raspi-config nonint do_i2c 0
+if ! grep -qE '^dtparam=i2c_arm_baudrate=' "$CONFIG"; then
+    printf '\n[all]\ndtparam=i2c_arm_baudrate=400000\n' >> "$CONFIG"
+    REBOOT=1
+fi
 
 echo "==> Enabling USB device mode (USB export over the micro-USB data port)"
 if ! grep -qE '^dtoverlay=dwc2(,dr_mode=(otg|peripheral))?\s*$' "$CONFIG"; then

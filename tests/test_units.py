@@ -609,9 +609,7 @@ def test_bonnet_display_skips_unchanged_frames_and_reads_pins():
     other.putpixel((3, 3), 1)
     disp.show(other)
     disp.close()  # sends whatever is still queued
-    # a newer frame may replace one still waiting, but nothing is sent twice
-    assert dev.frames[-1] == other.tobytes()
-    assert dev.frames.count(img.tobytes()) <= 1 and len(dev.frames) <= 2
+    assert dev.frames == [img.tobytes(), other.tobytes()]  # the repeat was skipped
     gpio.low = {17, 5}
     assert disp.pressed() == {"up", "btn_a"}
 
@@ -626,3 +624,32 @@ def test_bonnet_backlight_maps_to_contrast_and_off():
     disp.close()
     assert ("contrast", 128) in dev.calls and "show" in dev.calls
     assert "hide" in dev.calls[dev.calls.index(("contrast", 128)):]
+
+
+def test_bonnet_display_paces_the_app_to_the_panel():
+    """show() waits while the previous frame is still going out, so no drawn
+    frame is thrown away (the app then renders only as fast as the panel)."""
+    import time
+
+    from PIL import Image
+
+    from omnicam.display import BonnetDisplay
+
+    class SlowOled(FakeOled):
+        def display(self, img):
+            time.sleep(0.05)
+            super().display(img)
+
+    dev = SlowOled()
+    disp = BonnetDisplay(device=dev, gpio=FakeGPIO())
+    frames = []
+    t = time.perf_counter()
+    for i in range(3):
+        img = Image.new("1", (128, 64))
+        img.putpixel((i, 0), 1)
+        frames.append(img.tobytes())
+        disp.show(img)
+    waited = time.perf_counter() - t
+    disp.close()
+    assert dev.frames == frames
+    assert waited >= 0.09  # the 2nd and 3rd show() waited for the one before

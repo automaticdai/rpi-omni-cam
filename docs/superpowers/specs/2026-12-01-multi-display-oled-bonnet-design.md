@@ -192,11 +192,12 @@ display. Settings are not deleted, so a card moved between cameras keeps them.
 
 - Library: `luma.oled` (SSD1306 over I2C, accepts PIL images). Builder may
   drive the SSD1306 directly over `smbus2` if luma's frame rate is poor.
-- Frame time: about 25 ms per full frame at 400 kHz. `install.sh` enables I2C
-  (`dtparam=i2c_arm=on`) and leaves the bus at 400 kHz, because the INA219
-  battery board (`0x43`, read by `battery.py`) shares bus 1. It does not force
-  1 MHz. *(Designer's call; revisit only if measured frame rate is a
-  problem.)* Frames are
+- Frame time: a full frame is ~1 KB. At the Pi's default 100 kHz that is
+  ~100 ms (measured on the Pi Zero 2: 99 ms, 10 fps max). `install.sh` enables
+  I2C and sets `dtparam=i2c_arm_baudrate=400000` (~25 ms per frame); the
+  INA219 battery board on the same bus is fine at 400 kHz. *(Revised after
+  testing on hardware; the first draft wrongly took 400 kHz to be the
+  default.)* Frames are
   sent on a background thread, like the HAT Mini, and unchanged frames are
   skipped.
 - `install.sh` keeps the HAT Mini SPI setup either way, so one install works
