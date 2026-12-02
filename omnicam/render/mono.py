@@ -41,6 +41,26 @@ def image_rect(img_size: tuple[int, int], size: tuple[int, int]) -> tuple[int, i
     return x0, y0, x0 + sw, y0 + sh
 
 
+def cover_rect(img_size: tuple[int, int], size: tuple[int, int]) -> tuple[int, int, int, int]:
+    """Where an image of img_size lands when scaled to fill size and centre-cropped.
+
+    The rect may extend past the screen (negative or beyond size) on the cropped sides.
+    """
+    iw, ih = img_size
+    w, h = size
+    scale = max(w / iw, h / ih)
+    sw, sh = round(iw * scale), round(ih * scale)
+    x0, y0 = (w - sw) // 2, (h - sh) // 2
+    return x0, y0, x0 + sw, y0 + sh
+
+
+def cover(img: Image.Image, size: tuple[int, int]) -> Image.Image:
+    """Scale img to fill size, cropping the overflow equally on both sides."""
+    x0, y0, x1, y1 = cover_rect(img.size, size)
+    scaled = img.resize((x1 - x0, y1 - y0), Image.BILINEAR)
+    return scaled.crop((-x0, -y0, -x0 + size[0], -y0 + size[1]))
+
+
 def dither(img: Image.Image, size: tuple[int, int] = (128, 64)) -> Image.Image:
     """Letterbox into size and convert to 1-bit with Floyd–Steinberg dithering."""
     return ui.fit(img.convert("RGB"), size).convert("L").convert("1")

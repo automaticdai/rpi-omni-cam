@@ -19,7 +19,7 @@ from ..exposure import (BRACKETS, BURSTS, NIGHT_FRAMES, format_ev, format_focus,
 from ..menu import TABS, Choice, Section
 from ..screens import _at_ends
 from . import Renderer
-from .mono import (BLACK, WHITE, blank, centered, dither, fit_text, font, image_rect,
+from .mono import (BLACK, WHITE, blank, centered, cover, cover_rect, dither, fit_text, font,
                    list_window, text_inverted, xor_lines)
 
 W, H = 128, 64
@@ -59,9 +59,10 @@ class BonnetRenderer(Renderer):
     def live(self, v) -> Image.Image:
         app, s = v.app, v.app.s
         if app.preview_filtered is not None:
-            src = ui.fit(app.preview_filtered.convert("RGB"), (W, H))
+            # Full screen: the picture fills 128x64 and the bars overlap it.
+            src = cover(app.preview_filtered.convert("RGB"), (W, H))
             if app.double_ghost is not None:
-                src = Image.blend(src, ui.fit(app.double_ghost.convert("RGB"), (W, H)), 0.5)
+                src = Image.blend(src, cover(app.double_ghost.convert("RGB"), (W, H)), 0.5)
             if app.busy:
                 src = src.point(lambda x: x // 3)
             img = src.convert("L").convert("1")
@@ -70,7 +71,8 @@ class BonnetRenderer(Renderer):
 
         # framing aids, drawn by inverting pixels so they show on any picture
         lines = []
-        rect = image_rect(app.preview_raw.size, (W, H)) if app.preview_raw is not None else (0, 0, W, H)
+        # Guides follow the whole photo, so parts of them may be off screen.
+        rect = cover_rect(app.preview_raw.size, (W, H)) if app.preview_raw is not None else (0, 0, W, H)
         x0, y0, x1, y1 = rect
         if s.grid != "off":
             for i in (1, 2):

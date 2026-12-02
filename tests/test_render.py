@@ -249,3 +249,20 @@ def test_bonnet_picker_rows_fit_on_screen(bonnet_rig, monkeypatch):
         _frame(bonnet_rig)
         assert all(box[3] <= 64 for _, box in spy.calls if box), spy.calls
         bonnet_rig.press("down")
+
+
+def test_cover_rect_fills_the_screen():
+    from omnicam.render.mono import cover_rect
+    assert cover_rect((2592, 1944), (128, 64)) == (0, -16, 128, 80)  # 4:3: top and bottom cut
+    assert cover_rect((256, 64), (128, 64)) == (-64, 0, 192, 64)    # very wide: sides cut
+
+
+def test_bonnet_live_view_fills_the_screen(bonnet_rig):
+    """No letterbox bars: the picture reaches the left and right edges."""
+    app = bonnet_rig.app
+    app.set_setting("grid", "off")
+    f = _frame(bonnet_rig)
+    assert app.preview_raw.size[0] / app.preview_raw.size[1] < 2  # would be letterboxed
+    for x in (1, 126):
+        column = [f.getpixel((x, y)) for y in range(12, 46)]
+        assert any(column), x
