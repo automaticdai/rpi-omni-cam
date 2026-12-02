@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Iterable
 
-BUTTONS = ("A", "B", "X", "Y")
+BUTTONS = ("A", "B", "X", "Y", "S", "P", "L")  # S/P/L: displays with more inputs (inputs.py)
 
 PRESS = "press"    # short press, fired on release
 LONG = "long"      # fired once when held past LONG_PRESS_S

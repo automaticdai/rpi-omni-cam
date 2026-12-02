@@ -72,6 +72,8 @@ class Driver:
         # logical button -> the physical input that produces it on this display
         self.phys = {logical: phys for phys, logical in keymap(profile, False, False).items()
                      if phys not in ("right", "btn_a", "btn_b")}
+        if profile == "bonnet":
+            self.phys["X"] = "left"  # back; the shutter (button A) is chosen in press()
         self.app = App(SimCamera(), self.display,
                        Settings(photo_dir=str(tmp / "photos"), screen_off=0),
                        settings_path=tmp / "settings.json", require_mount=False,
@@ -86,7 +88,10 @@ class Driver:
         self.app.battery_state = None  # external power (no gauge) in screenshots
 
     def press(self, button, hold=0.1):
-        self.display.held = {self.phys[button]}
+        phys = self.phys[button]
+        if button == "X" and self.display.profile == "bonnet" and self.app.screen is self.app._live:
+            phys = "btn_a"  # X in the live view is the shutter
+        self.display.held = {phys}
         self.tick(0.01)
         self.tick(hold)
         self.display.held = set()

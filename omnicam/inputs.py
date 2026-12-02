@@ -1,8 +1,11 @@
-"""Physical inputs -> the app's logical buttons A/B/X/Y, per display.
+"""Physical inputs -> the app's logical buttons, per display.
 
 The app works in four logical buttons (A/B move, X back/shutter, Y choose).
 Each display maps its own physical inputs onto them; several inputs may share
-one logical button.
+one logical button. Displays with more inputs add:
+  S  shutter (press: photo, hold: timelapse); outside the live view: back to it
+  P  playback on/off
+  L  left: back, or the previous value while adjusting in the live view
 """
 
 from __future__ import annotations
@@ -19,8 +22,10 @@ def keymap(profile: str, rotate180: bool, left_handed: bool) -> dict[str, str]:
     if profile == "bonnet":
         flip = {"up": "down", "down": "up", "left": "right", "right": "left"}
         swap = {"btn_a": "btn_b", "btn_b": "btn_a"}
-        base = {"up": "A", "down": "B", "left": "X", "right": "Y", "centre": "Y",
-                "btn_a": "X", "btn_b": "Y"}
+        # Button A is the shutter (S), button B playback (P); the stick
+        # navigates, and its left (L) is back, or previous value in the live view.
+        base = {"up": "A", "down": "B", "left": "L", "right": "Y", "centre": "Y",
+                "btn_a": "S", "btn_b": "P"}
         m = {}
         for phys in base:
             src = phys

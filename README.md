@@ -202,17 +202,21 @@ reboot without network it continues from roughly where it was.
 
 ### OLED Bonnet
 
-On the Adafruit 128×64 OLED Bonnet the same four roles are spread over the
-joystick and the two buttons, and hints on the screen show them as ▲ ▼ ◀ ●:
+On the Adafruit 128×64 OLED Bonnet the two buttons are the shutter and
+playback, and the joystick navigates. Hints on the screen show the stick as
+▲ ▼ ◀ ●:
 
-| Bonnet input | Acts as | Live view | Menus and playback |
-|--------------|---------|-----------|--------------------|
-| Joystick up | **A** (▲) | quick menu · **hold:** full menu | move up / previous |
-| Joystick down | **B** (▼) | function · **hold:** second function | move down / next |
-| Joystick left, button A | **X** (◀) | take photo · **hold:** timelapse | back · close · cancel |
-| Joystick centre, joystick right, button B | **Y** (●) | adjust exposure · **hold 3 s:** on/off | choose · confirm · change |
+| Bonnet input | Live view | While adjusting | Menus, playback, dialogs |
+|--------------|-----------|-----------------|--------------------------|
+| **Button A** | take photo · **hold:** start / stop timelapse | take photo | back to the live view |
+| **Button B** | playback | playback | in playback: back to the live view |
+| Stick **up** (▲) | quick menu · **hold:** full menu | value up | move up / previous · **hold:** jump |
+| Stick **down** (▼) | function · **hold:** second function | value down | move down / next · **hold:** jump |
+| Stick **centre** (●) | adjust exposure · **hold 3 s:** on/off | next value (ends after the last) | choose · confirm |
+| Stick **right** | adjust exposure | next value | choose · confirm |
+| Stick **left** (◀) | – | previous value (ends before the first) | back · cancel |
 
-*Upside down* swaps the joystick directions; *Left-handed* swaps the two buttons.
+*Upside down* swaps the stick directions; *Left-handed* swaps the two buttons.
 The 1-bit screen has no histogram, focus peaking or highlight warning (those
 settings are hidden, and kept for a Display HAT Mini); the Wi-Fi & Remote page
 shows the network, password and phone address as text instead of QR codes.

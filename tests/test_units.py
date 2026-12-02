@@ -474,13 +474,13 @@ def test_hatmini_keymap_matches_old_behaviour():
 
 def test_bonnet_keymap_default():
     assert keymap("bonnet", False, False) == {
-        "up": "A", "down": "B", "left": "X", "right": "Y", "centre": "Y", "btn_a": "X", "btn_b": "Y"}
+        "up": "A", "down": "B", "left": "L", "right": "Y", "centre": "Y", "btn_a": "S", "btn_b": "P"}
 
 
 def test_bonnet_keymap_rotated_and_left_handed():
     m = keymap("bonnet", True, True)
-    assert (m["up"], m["down"], m["left"], m["right"]) == ("B", "A", "Y", "X")
-    assert (m["btn_a"], m["btn_b"], m["centre"]) == ("Y", "X", "Y")
+    assert (m["up"], m["down"], m["left"], m["right"]) == ("B", "A", "Y", "L")
+    assert (m["btn_a"], m["btn_b"], m["centre"]) == ("P", "S", "Y")
 
 
 def test_bonnet_labels_are_glyphs():

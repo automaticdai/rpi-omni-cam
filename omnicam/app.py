@@ -17,7 +17,7 @@ from typing import Any, Callable, Optional
 from PIL import Image
 
 from . import __version__, exif, filters, stack, sysinfo, ui, video
-from .buttons import LONG, POWER, ButtonTracker
+from .buttons import LONG, POWER, PRESS, ButtonEvent, ButtonTracker
 from .battery import Battery
 from .camera import FrameMeta, scaled_size
 from .config import DEFAULT_CONFIG_PATH, Settings
@@ -435,7 +435,7 @@ class App:
                 self.toast("Keep holding Y to turn off", ui.ACCENT, 2.4)
             self._last_activity = now
             log.info("button %s %s on %s", ev.button, ev.kind, type(self.screen).__name__)
-            self.screen.on_button(ev)
+            self._dispatch(ev)
             self._redraw = True
 
         self._finish_job()
@@ -478,6 +478,33 @@ class App:
             perf.add(" " + k, v)
         perf.frame(type(self.screen).__name__)
 
+    def _dispatch(self, ev: ButtonEvent) -> None:
+        """Hand a button event to the screen; the extra buttons of displays
+        with more inputs (S shutter, P playback, L left) are resolved here for
+        screens that only know A/B/X/Y."""
+        screen, b = self.screen, ev.button
+        live = screen is self._live
+        if b == "L" and not live:
+            screen.on_button(ButtonEvent("X", ev.kind))  # left = back
+        elif b == "S" and not live:
+            # shutter outside the live view: back to it, ready to shoot
+            if ev.kind == PRESS and not self.busy and not isinstance(screen, (ExportView, BusyView)):
+                self.back_to_live()
+        elif b == "P":
+            if ev.kind != PRESS:
+                return
+            if isinstance(screen, PlaybackView):
+                self.back_to_live()
+            elif live:
+                if self.timelapse:
+                    self.toast("Timelapse running")
+                elif self.camera.recording:
+                    self.toast("Recording: {shutter} stops")
+                else:
+                    self.open(PlaybackView(self))
+        else:
+            screen.on_button(ev)
+
     def show(self, frame: Image.Image) -> None:
         self.display.show(frame.rotate(180) if self.s.rotate180 else frame)
 
@@ -488,6 +515,7 @@ class App:
         self.keymap = m
         ui.KEY_LABELS.clear()
         ui.KEY_LABELS.update(key_labels(profile, m))
+        ui.SHUTTER = "A" if profile == "bonnet" else ui.KEY_LABELS.get("X", "X")  # bonnet: button A
         ui.MIRRORED = self.s.left_handed and profile == "hatmini"
 
     # ---- standby / power -------------------------------------------------

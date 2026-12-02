@@ -151,6 +151,19 @@ On the bonnet:
   with the logical A/B that `ui.keys()` rewrites. This includes the Fn menu
   labels, e.g. "▼ press" / "▼ hold". *(Designer's call.)*
 
+### Revised bonnet controls (after hardware testing, 2026-12-02)
+
+On the camera, stick left acting as the shutter (logical X) meant holding it
+started a timelapse. The user approved this mapping instead: button A is the
+shutter (S: press photo, hold timelapse; elsewhere back to the live view),
+button B is playback (P), the stick navigates. Stick left (L) is back
+everywhere, and in the live view only steps to the previous value while
+adjusting; right/centre are Y. S, P and L are extra logical buttons that only
+the bonnet produces; App._dispatch turns L into X and handles S/P for screens
+that only know A/B/X/Y, so the HAT Mini is unchanged. Texts that mean the
+shutter say "{shutter}", which ui.keys() names per display (X on the HAT Mini,
+A on the bonnet). This replaces the Inputs table above.
+
 ### LED and backlight
 
 - **Bonnet LED cues** (shutter, recording, timelapse, error) become a small

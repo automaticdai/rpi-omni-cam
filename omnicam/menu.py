@@ -105,14 +105,14 @@ MODE = Choice("Mode", "mode", [
                 "A": "You set ISO (aperture on the lens); camera sets shutter",
                 "S": "You set the shutter; camera sets ISO",
                 "M": "You set shutter and ISO",
-                "MOVIE": "Video: X starts and stops recording (VID tab: size)",
+                "MOVIE": "Video: {shutter} starts and stops recording (VID tab: size)",
                 "SQ": "Slow-motion video at 640×480 (VID tab: speed)"})
 DRIVE = Choice("Drive", "drive", [
     ("single", "Single"), ("burst5", "Burst ×5"), ("burst10", "Burst ×10"),
     ("bracket3_1", "Bracket 3 · ±1 EV"), ("bracket3_2", "Bracket 3 · ±2 EV"),
     ("bracket5_1", "Bracket 5 · ±1,2 EV"), ("night4", "Night · 4 frames"),
     ("night8", "Night · 8 frames"), ("double", "Double exposure")],
-    help="What one press of X shoots",
+    help="What one press of {shutter} shoots",
     short={"single": "Single", "burst5": "Burst 5", "burst10": "Burst 10",
            "bracket3_1": "BKT3 ±1", "bracket3_2": "BKT3 ±2", "bracket5_1": "BKT5",
            "night4": "Night 4", "night8": "Night 8", "double": "Double"},
@@ -128,7 +128,7 @@ DRIVE = Choice("Drive", "drive", [
 LONG_EXP = Choice("Long exposures", "long_exposure", _ON_OFF,
                   help="Offer shutter speeds past 1 s (S and M modes; use a tripod)")
 SELF_TIMER = Choice("Self-timer", "self_timer", [(0, "Off"), (2, "2 s"), (10, "10 s")],
-                    help="Delay between pressing X and the shot")
+                    help="Delay between pressing {shutter} and the shot")
 EV = Choice("Exposure comp.", "ev", [(v, format_ev(v)) for v in EV_STEPS],
             help="Make auto exposure darker (−) or brighter (+)")
 METERING = Choice("Metering", "metering", [
@@ -166,7 +166,7 @@ AF_MODE = Choice("Focus mode", "af_mode", [
     ("continuous", "AF-C · Continuous"), ("single", "AF-S · Single"), ("manual", "MF · Manual")],
     help="Autofocus cameras only (e.g. Camera Module 3)",
     value_help={"continuous": "Keeps focusing all the time",
-                "single": "Focuses once when you press X",
+                "single": "Focuses once when you press {shutter}",
                 "manual": "Y lets you set the distance with A/B"})
 PEAKING = Choice("Focus peaking", "peaking", [
     ("off", "Off"), ("red", "Red"), ("yellow", "Yellow"), ("blue", "Blue")],
@@ -223,7 +223,7 @@ TABS: list[Tab] = [
     Tab("STY", [FILTER, SHARPNESS, CONTRAST, SATURATION, NOISE]),
     Tab("VID", [VIDEO_SIZE, SQ_FPS]),
     Tab("TL", [TL_INTERVAL, TL_COUNT, TL_LOCK, TL_VIDEO, TL_VIDEO_FPS,
-               Action("Start timelapse", "timelapse_start", help="Hold X in the live view also starts/stops")]),
+               Action("Start timelapse", "timelapse_start", help="Holding {shutter} in the live view also starts/stops")]),
     Tab("SETUP", [
         Section("Wi-Fi & Remote", [
             WIFI, WEB,

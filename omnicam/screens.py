@@ -95,11 +95,20 @@ class LiveView(Screen):
                 self.countdown_until = None
                 app.toast("Self-timer cancelled")
             return
-        if b == "X":
+        if b == "L":  # bonnet stick left: previous value while adjusting, else nothing
+            if kind == PRESS and self.adjusting:
+                i = self.params.index(self.selected) - 1
+                if i < 0:
+                    self.adjusting = False
+                else:
+                    self._param = self.params[i]
+                    self._touch()
+            return
+        if b in "XS":  # X on the HAT Mini, button A ("S") on the bonnet
             self.adjusting = False
             if kind == PRESS:
                 if app.timelapse:
-                    app.toast("Hold X to stop timelapse")
+                    app.toast("Hold {shutter} to stop timelapse")
                 elif app.s.video_mode:
                     app.toggle_recording()
                 elif not app.busy:
@@ -135,7 +144,7 @@ class LiveView(Screen):
             if app.timelapse:
                 app.toast("Timelapse running")
             elif app.camera.recording:
-                app.toast("Recording: X stops")
+                app.toast("Recording: {shutter} stops")
             elif b == "A":
                 app.open(MenuView(app) if kind == LONG else QuickMenuView(app))
             else:

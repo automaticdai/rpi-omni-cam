@@ -66,7 +66,8 @@ Display HAT Mini). Ticked items have been tried on the camera and confirmed in t
 ### 128×64 OLED Bonnet (swap the Display HAT Mini for the bonnet)
 - [ ] Auto-detect picks the bonnet; with `"display": "hatmini"` in the settings file the
       journal shows a warning and the bonnet is still used
-- [ ] Every joystick direction and both buttons do what the README table says
+- [ ] Every joystick direction and both buttons do what the README table says: button A
+      shoots (hold: timelapse), button B playback, stick left never shoots
 - [ ] Hold 3 s on button B, and on joystick centre: turns on and off
 - [ ] Upside down (joystick directions swap) and left-handed (buttons swap)
 - [ ] Screen-off timer, and brightness 25 / 100 % (contrast changes)

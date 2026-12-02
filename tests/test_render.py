@@ -21,8 +21,9 @@ from PIL import Image, ImageDraw  # noqa: E402
 
 from omnicam import menu, ui  # noqa: E402
 from omnicam.render.mono import fit_text, list_window  # noqa: E402
+from omnicam.screens import LiveView, MenuView, PlaybackView, QuickMenuView  # noqa: E402
 
-# logical button -> bonnet input that produces it
+# logical button -> bonnet input that produces it (X: back, via stick left)
 PHYS = {"A": "up", "B": "down", "X": "left", "Y": "centre"}
 
 
@@ -73,7 +74,7 @@ def walk_all_screens(rig):
     app.set_setting("mode", "M")
     press("Y")
     yield "live-adjust", _frame(rig)
-    press("X")
+    rig.press("btn_a")  # the shutter
     rig.finish_job()
     yield "review", _frame(rig)
     rig.tick(2)
@@ -266,3 +267,79 @@ def test_bonnet_live_view_fills_the_screen(bonnet_rig):
     for x in (1, 126):
         column = [f.getpixel((x, y)) for y in range(12, 46)]
         assert any(column), x
+
+
+# ---- bonnet controls: shutter on button A, playback on button B, stick navigates ----
+def test_bonnet_button_a_is_the_shutter_and_hold_is_timelapse(bonnet_rig):
+    app = bonnet_rig.app
+    bonnet_rig.press("btn_a")
+    assert app.busy
+    bonnet_rig.finish_job()
+    assert len(bonnet_rig.photos()) == 1
+    app.back_to_live()
+    bonnet_rig.press("btn_a", hold=0.8)
+    assert app.timelapse is not None
+    bonnet_rig.press("btn_a", hold=0.8)
+    assert app.timelapse is None
+
+
+def test_bonnet_stick_left_never_shoots(bonnet_rig):
+    app = bonnet_rig.app
+    bonnet_rig.press("left")
+    bonnet_rig.press("left", hold=0.8)
+    assert not app.busy and app.timelapse is None and bonnet_rig.photos() == []
+    assert isinstance(app.screen, LiveView)
+
+
+def test_bonnet_adjust_with_left_and_right(bonnet_rig):
+    app = bonnet_rig.app
+    app.set_setting("mode", "M")  # adjusts shutter, then ISO
+    v = app.screen
+    bonnet_rig.press("right")
+    assert v.adjusting and v.selected == "shutter"
+    bonnet_rig.press("right")
+    assert v.selected == "iso"
+    bonnet_rig.press("left")
+    assert v.adjusting and v.selected == "shutter"
+    iso = app.s.iso
+    bonnet_rig.press("right")
+    bonnet_rig.press("up")
+    assert app.s.iso != iso  # up/down change the selected value
+    bonnet_rig.press("left")
+    bonnet_rig.press("left")  # past the first value: adjusting ends
+    assert not v.adjusting
+
+
+def test_bonnet_button_b_toggles_playback(bonnet_rig):
+    app = bonnet_rig.app
+    bonnet_rig.press("btn_b")
+    assert isinstance(app.screen, PlaybackView)
+    bonnet_rig.press("btn_b")
+    assert isinstance(app.screen, LiveView)
+
+
+def test_bonnet_button_a_leaves_menus_and_left_goes_back(bonnet_rig):
+    app = bonnet_rig.app
+    bonnet_rig.press("up", hold=0.8)
+    assert isinstance(app.screen, MenuView)
+    bonnet_rig.press("btn_a")
+    assert isinstance(app.screen, LiveView) and not app.busy  # back to shooting, no photo
+    bonnet_rig.press("up", hold=0.8)
+    bonnet_rig.press("left")
+    assert isinstance(app.screen, LiveView)
+    bonnet_rig.press("up")
+    assert isinstance(app.screen, QuickMenuView)
+    bonnet_rig.press("left")
+    assert isinstance(app.screen, LiveView)
+
+
+def test_shutter_is_named_per_display(rig, bonnet_rig):
+    # the HAT Mini rig's keymap was set first, then the bonnet rig's: rebuild each in turn
+    rig.app.update_keymap()
+    assert ui.keys("Hold {shutter} to stop timelapse") == "Hold X to stop timelapse"
+    rig.app.set_setting("left_handed", True)
+    assert ui.keys("Hold {shutter} to stop · Y keep") == "Hold A to stop · B keep"
+    rig.app.set_setting("left_handed", False)
+    bonnet_rig.app.update_keymap()
+    assert ui.keys("Hold {shutter} to stop · Y keep") == "Hold A to stop · ● keep"
+    assert "{shutter}" in menu.DRIVE.help or any("{shutter}" in t for t in menu.DRIVE.value_help.values())

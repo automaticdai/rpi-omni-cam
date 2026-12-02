@@ -292,16 +292,23 @@ MIRRORED = False
 _KEY_RE = None
 
 
+SHUTTER = "X"  # what the shutter button is called on this display; "{shutter}" in texts
+
+
 def keys(text: str) -> str:
-    """Rewrite button letters in a help/hint text for the current button layout."""
+    """Rewrite button letters in a help/hint text for the current button layout.
+
+    "{shutter}" names the shutter button, which isn't always logical X's label
+    (on the OLED Bonnet X is back, the shutter is button A).
+    """
     global _KEY_RE
     if not KEY_LABELS or all(k == v for k, v in KEY_LABELS.items()):
-        return text
+        return text.replace("{shutter}", SHUTTER)
     if _KEY_RE is None:
         import re
 
         _KEY_RE = re.compile(r"(?<![A-Za-z0-9&])([ABXY])(?![A-Za-z0-9&])")
-    return _KEY_RE.sub(lambda m: KEY_LABELS.get(m[1], m[1]), text)
+    return _KEY_RE.sub(lambda m: KEY_LABELS.get(m[1], m[1]), text).replace("{shutter}", SHUTTER)
 
 
 def qr(d: ImageDraw.ImageDraw, text: str, x: int, y: int, size: int) -> bool:
